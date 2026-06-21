@@ -30,7 +30,7 @@ export const InterviewWelcome: React.FC<WelcomeProps> = ({ onStart, isStarting }
       </h1>
 
       <p className="text-[#3b514d] text-base leading-relaxed max-w-lg mb-8">
-        Clara no es una calculadora fría ni una agenda aburrida. Es tu aliada empática. Te ayuda a diseñar tu mapa de ruta, identificar gastos fantasma ("canillas") y te acompaña día a día a sostener tu meta.
+        Clara no es una calculadora fría ni una agenda aburrida. Es tu aliada empática. Te ayuda a diseñar tu mapa de ruta, identificar gastos fantasma ("grifos") y te acompaña día a día a sostener tu meta.
       </p>
 
       {/* Trust factors */}

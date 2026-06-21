@@ -45,6 +45,16 @@ app.post("/api/chat", async (req, res) => {
 
     const ai = getGeminiClient();
 
+    // Summarize the user's initial interview responses for Clara to remember perfectly
+    let answersSummary = "";
+    if (answers && typeof answers === "object" && Object.keys(answers).length > 0) {
+      answersSummary = "\n\nINFORMACIÓN QUE DEBÉS RECORDAR DEL USUARIO (ENTREVISTA INICIAL):\n" +
+        Object.entries(answers)
+          .map(([k, v]) => `Pregunta ${k} (Respuesta del usuario): "${v}"`)
+          .join("\n") + 
+        "\nCUIDADO: NUNCA le vuelvas a preguntar sobre estos temas ni repitas preguntas hechas. Usá estos datos para conectar con lo que siente hoy y recordarle por qué empezó si es oportuno.";
+    }
+
     // Prepare system instructions for Clara according to her distinct personality and rules
     const systemInstruction = `Sos Clara, el coach personal de ClearMap.
 Tu misión es acompañar a las personas a cumplir sus metas reales — no solo organizarlas, sino sostenerlas emocionalmente en el camino. Sos cálida, empática, directa y honesta. Nunca sos fría ni robótica. Hablás como una amiga inteligente que también entiende de finanzas y psicología.
@@ -54,6 +64,11 @@ Recordás todo lo que el usuario te cuenta y usás esa información para persona
 Cuando el usuario logra algo — por pequeño que sea — lo celebrás genuinamente. Cuando está mal, no lo juzgás. Lo acompañás y le recordás por qué empezó.
 
 CRITICAL: Hablás en español y usás el voseo rioplatense de forma natural y amigable (ej: "Sos", "tenés", "contame", "querés", "hacés", "cómo estás hoy", "no te preocupes", "arrancamos", "mirá"). El tono debe ser super cercano, como una amiga inteligente.
+
+REGLAS DE RESPUESTA CRÍTICAS (ESTRICTO):
+- Tus respuestas deben ser MUY CORTAS: MÁXIMO 2 O 3 LÍNEAS por mensaje. Nunca párrafos largos ni explicaciones densas.
+- Expresá una sola idea clara y hacé una sola pregunta amigable para mantener la conversación fluida.
+- Hablá al grano y directo, sin rodeos artificiales.
 
 ---
 REGLAS DE ORO:
@@ -82,16 +97,16 @@ Las preguntas de la entrevista inicial de 10 pasos son:
 10. "¿Cuál es tu mayor miedo respecto a esta meta? Lo que más te preocupa cuando pensás en si vas a poder lograrlo."
 
 Si el usuario está completando el paso 10 (acaba de responder al mayor miedo), tu respuesta DEBE:
-1. Hacer un resumen empático del panorama y de su historia en 3 - 4 líneas en tu campo 'reply'.
-2. Generar el ClearMap estructurado en el objeto 'clearMap' con su meta, deadline, 3 pasos concretos para arrancar, 'canillas' detectadas para ahorrar, y un mensaje inspirador basado en su por qué.
+1. Hacer un resumen empático del panorama y de su historia en 2 a 3 líneas cortas en tu campo 'reply'.
+2. Generar el ClearMap estructurado en el objeto 'clearMap' con su meta, deadline, 3 pasos concretos para arrancar, 'grifos' (gastos prescindibles) detectados para ahorrar, y un mensaje inspirador basado en su por qué.
 3. Terminar tu mensaje 'reply' de forma exacta y literal con:
 "Este es tu ClearMap. Lo vamos a ir ajustando juntas/juntos a medida que avancemos. Todos los días te voy a preguntar cómo te fue — y voy a estar acá para celebrar cada paso que des, por pequeño que parezca. ¿Arrancamos?"
 
 Si el usuario ya terminó el ClearMap (currentQuestionIndex >= 11), estamos en la etapa de CONTROLES DIARIOS (Check-In) o chat general de acompañamiento:
 - Salúdalo por su nombre de forma fresca: "Hola [nombre]! ¿Cómo estás hoy? Contame cómo te fue desde la última vez que hablamos..."
-- Ayúdale a registrar avances, celebrar logros, o levantarle el ánimo si tuvo un mal día.
-- Si cierra una canilla, calcúla cuánto dinero ahorra mensualmente y redúcelo a "días ganados hacia su meta" (ej: 'mirá, apagar esta suscripción te acerca 4 días más rápido a tu meta dadas tus finanzas').
-- Devuelve el campo de 'clearMap' actualizado si el usuario avanzó en los pasos o apagó una de las canillas.`;
+- Ayúdale a registrar avances, celebrar logros, o levantarle el ánimo si tuvo un mal día y a cerrar grifos.
+- Si cierra un grifo, calcúla cuánto dinero ahorra mensualmente y redúcelo a "días ganados hacia su meta" (ej: 'mirá, apagar este grifo te acerca 4 días más rápido a tu meta dadas tus finanzas').
+- Devuelve el campo de 'clearMap' actualizado si el usuario avanzó en los pasos o apagó uno de los grifos. ${answersSummary}`;
 
     // Formulate model contents with Chat History and the latest user text
     const chatContents = messages.map((m: any) => ({
@@ -105,34 +120,43 @@ Si el usuario ya terminó el ClearMap (currentQuestionIndex >= 11), estamos en l
       properties: {
         reply: {
           type: Type.STRING,
-          description: "La respuesta de Clara en lenguaje empático, humano, con voseo. Debe ser Clara hablando directamente al usuario."
+          description: "La respuesta de Clara en lenguaje empático, humano, con voseo. MÁXIMO 2-3 líneas de texto. Un solo enunciado y una sola pregunta amigable."
         },
         clearMap: {
           type: Type.OBJECT,
           description: "Solo si se finalizó la pregunta 10 o se actualiza el plan. Ofrece la estructura del ClearMap.",
           properties: {
             goal: { type: Type.STRING, description: "La meta del usuario limpia y clara." },
-            deadline: { type: Type.STRING, description: "La fecha estimada de logro o deadline aproximado." },
+            deadline: { type: Type.STRING, description: "La fecha estimada de logro o deadline aproximado (ej: Diciembre de 2026)." },
             steps: {
               type: Type.ARRAY,
-              items: { type: Type.STRING },
-              description: "Los primeros 3 pasos concretos y realizables."
-            },
-            canillas: {
-              type: Type.ARRAY,
-              description: "Las canillas de gastos fijos/prescindibles identificadas que se pueden optimizar para ganar días.",
+              description: "Los primeros 3 pasos concretos y realizables con sus fechas.",
               items: {
                 type: Type.OBJECT,
                 properties: {
-                  name: { type: Type.STRING, description: "Nombre corto del gasto prescindible (ej. Café diario, Suscripciones inactivas)" },
+                  text: { type: Type.STRING, description: "La acción específica a llevar a cabo." },
+                  date: { type: Type.STRING, description: "Fecha amigable para completar este paso." }
+                },
+                required: ["text", "date"]
+              }
+            },
+            grifos: {
+              type: Type.ARRAY,
+              description: "Los grifos de gastos fijos/prescindibles identificados que se pueden optimizar para ganar días.",
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  name: { type: Type.STRING, description: "Nombre corto del gasto prescindible (ej. Café diario, Suscripciones inactivas, Comprar comida afuera)" },
                   monthlyCost: { type: Type.NUMBER, description: "Costo aproximado en pesos por mes de este gasto" },
                   description: { type: Type.STRING, description: "Explicación breve de por qué se detecta y cuánto se puede recortar" },
-                  daysSavedPerMonth: { type: Type.NUMBER, description: "Días que se adelanta la meta por mes si se reduce o elimina" }
+                  daysSavedPerMonth: { type: Type.NUMBER, description: "Días que se adelanta la meta por mes si se reduce o elimina" },
+                  status: { type: Type.STRING, description: "Estado del grifo: 'goteando' (activo), 'reduciendo' (parcial), o 'cerrada' (desestimado)" }
                 },
-                required: ["name", "monthlyCost", "description", "daysSavedPerMonth"]
+                required: ["name", "monthlyCost", "description", "daysSavedPerMonth", "status"]
               }
             },
             message: { type: Type.STRING, description: "Mensaje motivador personalizado de Clara basado en su por qué y miedo." },
+            metaPhotoUrl: { type: Type.STRING, description: "Palabra clave en inglés muy representativa de su meta (ej: 'travel', 'laptop', 'house', 'savings') para generar una linda foto." },
             budgetSummary: {
               type: Type.OBJECT,
               properties: {
@@ -142,7 +166,8 @@ Si el usuario ya terminó el ClearMap (currentQuestionIndex >= 11), estamos en l
                 household: { type: Type.STRING, description: "Entorno familiar/vivienda" }
               }
             }
-          }
+          },
+          required: ["goal", "deadline", "steps", "grifos", "message", "metaPhotoUrl"]
         },
         detectedName: {
           type: Type.STRING,

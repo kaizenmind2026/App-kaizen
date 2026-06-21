@@ -5,40 +5,39 @@ import {
   CheckCircle2, 
   Droplet, 
   Droplets, 
-  Sparkles, 
   Heart, 
   DollarSign, 
-  ChevronRight, 
-  TrendingUp, 
   Zap 
 } from "lucide-react";
-import { ClearMap, Canilla } from "../types";
+import { ClearMap, Grifo } from "../types";
 
 interface DashboardProps {
   clearMap: ClearMap;
   onToggleStep: (index: number) => void;
-  onToggleCanilla: (canillaIndex: number) => void;
+  onToggleGrifo: (grifoIndex: number) => void;
 }
 
 export const ClearMapDashboard: React.FC<DashboardProps> = ({
   clearMap,
   onToggleStep,
-  onToggleCanilla
+  onToggleGrifo
 }) => {
   const {
     goal,
     deadline,
     steps,
-    stepsCompleted = [],
-    canillas = [],
     message,
     budgetSummary
   } = clearMap;
 
+  // Handle fallback to canillas key in old local storage states
+  const grifos = clearMap.grifos || (clearMap as any).canillas || [];
+  const stepsCompleted = (clearMap as any).stepsCompleted || [];
+
   // Dynamically calculate closed taps summary
-  const closedCanillas = canillas.filter((c) => !c.active);
-  const totalSavings = closedCanillas.reduce((sum, c) => sum + c.monthlyCost, 0);
-  const totalDaysSaved = closedCanillas.reduce((sum, c) => sum + (c.daysSavedPerMonth || c.daysSavedCount || 0), 0);
+  const closedGrifos = grifos.filter((c: any) => !c.active && c.status === "cerrada");
+  const totalSavings = closedGrifos.reduce((sum: number, c: any) => sum + c.monthlyCost, 0);
+  const totalDaysSaved = closedGrifos.reduce((sum: number, c: any) => sum + (c.daysSavedPerMonth || 0), 0);
 
   return (
     <div className="flex flex-col gap-6 font-sans text-[#1a2e35]">
@@ -71,7 +70,7 @@ export const ClearMapDashboard: React.FC<DashboardProps> = ({
             </div>
             <div>
               <span className="block text-white/50 font-medium">Gastos Fijos:</span>
-              <span className="font-semibold text-white">{budgetSummary.fixedExpenses || budgetSummary.expenses || "No detallado"}</span>
+              <span className="font-semibold text-white">{(budgetSummary as any).fixedExpenses || budgetSummary.expenses || "No detallado"}</span>
             </div>
           </div>
         )}
@@ -91,8 +90,8 @@ export const ClearMapDashboard: React.FC<DashboardProps> = ({
             <div className="font-display text-xl font-bold text-[#1a2e35] mt-0.5">
               Más Cerca de la Meta
             </div>
-            <p className="text-xs text-gray-500 mt-1">
-              Gracias a las canillas que cerraste
+            <p className="text-xs text-gray-400 mt-1">
+              Gracias a los grifos que cerraste
             </p>
           </div>
         </div>
@@ -110,7 +109,7 @@ export const ClearMapDashboard: React.FC<DashboardProps> = ({
               ${totalSavings.toLocaleString("es-AR")} <span className="text-xs font-normal text-emerald-800">/ mes</span>
             </div>
             <p className="text-xs text-[#2c4e44] mt-1">
-              {closedCanillas.length} canillas optimizadas
+              {closedGrifos.length} grifos optimizados
             </p>
           </div>
         </div>
@@ -148,7 +147,7 @@ export const ClearMapDashboard: React.FC<DashboardProps> = ({
                     </svg>
                   </div>
                   <span className="text-sm font-medium leading-relaxed">
-                    {step}
+                    {step.text || (step as any)}
                   </span>
                 </button>
               );
@@ -159,12 +158,12 @@ export const ClearMapDashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      {/* Canillas: Expense Leaks list */}
+      {/* Grifos: Expense Leaks list */}
       <div className="p-6 rounded-2xl bg-white border border-[#eaeaea] shadow-sm">
         <div className="flex items-center justify-between mb-2">
           <h4 className="font-display text-lg font-bold flex items-center gap-2">
             <Droplet className="w-5 h-5 text-[#3b82f6]" />
-            Optimización de Canillas (Fugas)
+            Optimización de Grifos (Fugas)
           </h4>
           <span className="text-xs font-semibold bg-blue-50 text-blue-600 px-2 py-0.5 rounded-md">
             Finanzas Inteligentes
@@ -175,29 +174,30 @@ export const ClearMapDashboard: React.FC<DashboardProps> = ({
         </p>
 
         <div className="flex flex-col gap-3">
-          {canillas && canillas.length > 0 ? (
-            canillas.map((canilla, idx) => {
-              const { name, monthlyCost, description, daysSavedPerMonth, active } = canilla;
+          {grifos && grifos.length > 0 ? (
+            grifos.map((grifo: any, idx: number) => {
+              const { name, monthlyCost, description, daysSavedPerMonth, status } = grifo;
+              const isClosed = status === "cerrada";
               return (
                 <div 
                   key={idx}
                   className={`p-4 rounded-xl border transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                    !active 
+                    isClosed 
                       ? "bg-blue-50/40 border-blue-100 text-gray-400" 
                       : "bg-white border-[#ececec] hover:border-blue-200"
                   }`}
                 >
                   <div className="flex gap-3 items-start">
                     <div className={`p-2.5 rounded-lg shrink-0 mt-0.5 ${
-                      !active ? "bg-gray-100 text-gray-400" : "bg-blue-50 text-blue-600"
+                      isClosed ? "bg-gray-100 text-gray-400" : "bg-blue-50 text-blue-600"
                     }`}>
                       <Droplets className="w-5 h-5" />
                     </div>
                     <div>
-                      <h5 className={`text-sm font-bold ${!active ? "text-gray-400 line-through" : "text-[#1a2e35]"}`}>
+                      <h5 className={`text-sm font-bold ${isClosed ? "text-gray-400 line-through" : "text-[#1a2e35]"}`}>
                         {name}
                       </h5>
-                      <span className={`text-[11px] font-semibold block mt-0.5 ${!active ? "text-blue-500" : "text-blue-600"}`}>
+                      <span className={`text-[11px] font-semibold block mt-0.5 ${isClosed ? "text-blue-500" : "text-blue-600"}`}>
                         ${monthlyCost.toLocaleString("es-AR")} / mes • Ganás +{daysSavedPerMonth} días por mes
                       </span>
                       <p className="text-xs text-gray-500 mt-1 leading-snug">
@@ -207,23 +207,23 @@ export const ClearMapDashboard: React.FC<DashboardProps> = ({
                   </div>
 
                   <button
-                    onClick={() => onToggleCanilla(idx)}
+                    onClick={() => onToggleGrifo(idx)}
                     className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all self-start md:self-auto cursor-pointer ${
-                      !active 
+                      isClosed 
                         ? "bg-blue-600 text-white shadow-sm ring-2 ring-blue-500/10" 
                         : "bg-[#faf9f9] hover:bg-red-50 text-red-600 border border-red-100"
                     }`}
-                    id={`btn-canilla-${idx}`}
+                    id={`btn-grifo-${idx}`}
                   >
-                    {!active ? (
+                    {isClosed ? (
                       <>
                         <Zap className="w-3.5 h-3.5 fill-current" />
-                        ¡Canilla Cerrada!
+                        ¡Grifo Cerrado!
                       </>
                     ) : (
                       <>
                         <Droplet className="w-3.5 h-3.5" />
-                        Cerrar Canilla
+                        Cerrar Grifo
                       </>
                     )}
                   </button>
@@ -232,7 +232,7 @@ export const ClearMapDashboard: React.FC<DashboardProps> = ({
             })
           ) : (
             <p className="text-sm text-gray-400 text-center py-4 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-              Clara identificará tus "canillas" de consumo al finalizar tu entrevista.
+              Clara identificará tus "grifos" de consumo al finalizar tu entrevista.
             </p>
           )}
         </div>

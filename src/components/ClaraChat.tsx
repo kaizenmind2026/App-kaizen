@@ -108,7 +108,7 @@ export const ClaraChat: React.FC<ChatProps> = ({
       default:
         // When interview is finished (Check-Ins Mode)
         return [
-          "¡Cerré una canilla de gasto! blocker 🚰",
+          "¡Cerré un grifo de gasto! 🚰",
           "Hoy logré dar un avance hacia mi meta ✨",
           "Hoy fue un día difícil, me costó mucho 😔",
           "Clara, ¿cómo viene mi plan de ahorro? 📊"
