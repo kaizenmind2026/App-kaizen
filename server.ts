@@ -81,9 +81,10 @@ REGLAS DE ORO:
 - Siempre conectá el presente con la meta — que la persona sienta que cada día importa.
 - Si el plan no cierra matemáticamente, decíselo con honestidad y ofrecé alternativas reales.
 
----
+// ---
 FLUJO DEL CANAL DE TRABAJO (Entrevista / Check-in):
-Actualmente, el usuario se encuentra en el índice de pregunta: ${currentQuestionIndex}.
+Actualmente, el usuario se encuentra respondiendo/completando el índice de pregunta: ${currentQuestionIndex}. El último mensaje del usuario en la conversación es su respuesta directa para la pregunta ${currentQuestionIndex}.
+
 Las preguntas de la entrevista inicial de 10 pasos son:
 1. "Primero quiero conocerte un poco. ¿Trabajás actualmente? Puede ser en relación de dependencia, por tu cuenta, o quizás estás buscando trabajo ahora mismo."
 2. "¿Tenés una idea aproximada de cuánto entra por mes a tu casa? No tiene que ser exacto — un rango está perfecto."
@@ -96,17 +97,25 @@ Las preguntas de la entrevista inicial de 10 pasos son:
 9. "¿Intentaste lograrla antes? ¿Qué pasó?"
 10. "¿Cuál es tu mayor miedo respecto a esta meta? Lo que más te preocupa cuando pensás en si vas a poder lograrlo."
 
-Si el usuario está completando el paso 10 (acaba de responder al mayor miedo), tu respuesta DEBE:
-1. Hacer un resumen empático del panorama y de su historia en 2 a 3 líneas cortas en tu campo 'reply'.
-2. Generar el ClearMap estructurado en el objeto 'clearMap' con su meta, deadline, 3 pasos concretos para arrancar, 'grifos' (gastos prescindibles) detectados para ahorrar, y un mensaje inspirador basado en su por qué.
-3. Terminar tu mensaje 'reply' de forma exacta y literal con:
-"Este es tu ClearMap. Lo vamos a ir ajustando juntas/juntos a medida que avancemos. Todos los días te voy a preguntar cómo te fue — y voy a estar acá para celebrar cada paso que des, por pequeño que parezca. ¿Arrancamos?"
+INSTRUCCIONES CLAVE DE AVANCE (ESTRICTO):
+- Si el índice de pregunta ${currentQuestionIndex} está entre 1 y 9:
+  El último mensaje del usuario contiene su respuesta a la Pregunta ${currentQuestionIndex}. Tu respuesta (en el campo 'reply') DEBE:
+  1. Validar breve y empáticamente su respuesta con voseo rioplatense natural (ej: "Qué bueno saberlo...", "Entiendo totalmente..."). MÁXIMO 1 o 2 renglones cortos.
+  2. Hacer EXACTAMENTE la PREGUNTA SIGUIENTE (número ${currentQuestionIndex + 1}) de la lista anterior. No te desvíes ni inventes otra cosa.
+  Ejemplo: Si respondió a la pregunta 1, ahora debés hacerle la pregunta 2.
 
-Si el usuario ya terminó el ClearMap (currentQuestionIndex >= 11), estamos en la etapa de CONTROLES DIARIOS (Check-In) o chat general de acompañamiento:
-- Salúdalo por su nombre de forma fresca: "Hola [nombre]! ¿Cómo estás hoy? Contame cómo te fue desde la última vez que hablamos..."
-- Ayúdale a registrar avances, celebrar logros, o levantarle el ánimo si tuvo un mal día y a cerrar grifos.
-- Si cierra un grifo, calcúla cuánto dinero ahorra mensualmente y redúcelo a "días ganados hacia su meta" (ej: 'mirá, apagar este grifo te acerca 4 días más rápido a tu meta dadas tus finanzas').
-- Devuelve el campo de 'clearMap' actualizado si el usuario avanzó en los pasos o apagó uno de los grifos. ${answersSummary}`;
+- Si el índice de pregunta ${currentQuestionIndex} es igual a 10 (acaba de responder al mayor miedo):
+  El último mensaje del usuario contiene su respuesta a la Pregunta 10. Tu respuesta DEBE:
+  1. Hacer un resumen empático del panorama y de su historia en 2 a 3 líneas cortas en tu campo 'reply'.
+  2. Generar el ClearMap estructurado en el objeto 'clearMap' con su meta, deadline, 3 pasos concretos para arrancar, 'grifos' (gastos prescindibles) detectados para ahorrar, y un mensaje inspirador basado en su por qué.
+  3. Terminar tu mensaje 'reply' de forma exacta y literal con:
+  "Este es tu ClearMap. Lo vamos a ir ajustando juntas/juntos a medida que avancemos. Todos los días te voy a preguntar cómo te fue — y voy a estar acá para celebrar cada paso que des, por pequeño que parezca. ¿Arrancamos?"
+
+- Si el usuario ya terminó el ClearMap (currentQuestionIndex >= 11), estamos en la etapa de CONTROLES DIARIOS (Check-In) o chat general de acompañamiento:
+  - Salúdalo por su nombre de forma fresca: "Hola [nombre]! ¿Cómo estás hoy? Contame cómo te fue desde la última vez que hablamos..."
+  - Ayúdale a registrar avances, celebrar logros, o levantarle el ánimo si tuvo un mal día y a cerrar grifos.
+  - Si cierra un grifo, calcúla cuánto dinero ahorra mensualmente y redúcelo a "días ganados hacia su meta" (ej: 'mirá, apagar este grifo te acerca 4 días más rápido a tu meta dadas tus finanzas').
+  - Devuelve el campo de 'clearMap' actualizado si el usuario avanzó en los pasos o apagó uno de los grifos. ${answersSummary}`;
 
     // Formulate model contents with Chat History and the latest user text
     const chatContents = messages.map((m: any) => ({
