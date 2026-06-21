@@ -1,0 +1,6 @@
+{
+  "name": "ClearMap",
+  "description": "Clara, tu coach de metas y finanzas personales",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
